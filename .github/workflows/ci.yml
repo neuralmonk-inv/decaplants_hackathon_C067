@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Offline checks
+        env:
+          PYTHONPATH: src
+          PHOENIX_WORKING_DIR: ${{ runner.temp }}/phoenix
+        run: |
+          python tests/test_clean.py
+          python tests/test_observe.py
+          python tests/test_workflow.py
+
+  gcp:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: See whether the credential is present
+        id: creds
+        env:
+          GCP_CREDENTIALS: ${{ secrets.GCP_CREDENTIALS }}
+        run: |
+          if [ -n "$GCP_CREDENTIALS" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "Add the service account JSON as the Actions secret GCP_CREDENTIALS."
+          fi
+      - uses: google-github-actions/auth@v2
+        if: steps.creds.outputs.present == 'true'
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.creds.outputs.present == 'true'
+      - name: Confirm the account
+        if: steps.creds.outputs.present == 'true'
+        run: gcloud auth list

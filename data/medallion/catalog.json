@@ -1,0 +1,45 @@
+{
+  "rows": [
+    [
+      "Bronze",
+      "data/medallion/bronze/lab_runs.csv",
+      "Sheet cells, including 176 F and both L-017 lines."
+    ],
+    [
+      "Bronze",
+      "data/medallion/bronze/eln_0702.json",
+      "July runs as the notebook wrote them, in mL and grams."
+    ],
+    [
+      "Bronze",
+      "data/medallion/bronze/pilots",
+      "Jacket logs as written: PB-01, PB-02, PB-03."
+    ],
+    [
+      "Bronze",
+      "data/medallion/bronze/holdout_plant_conditions.csv",
+      "Ten plant conditions. No results."
+    ],
+    [
+      "Silver",
+      "data/medallion/silver/runs.csv",
+      "61 runs. \u00b0C, mol%, L/kg, hours, area%. Flags keep the translation."
+    ],
+    [
+      "Silver",
+      "data/medallion/silver/pilot_jackets.csv",
+      "Pilot logs in hours and \u00b0C."
+    ],
+    [
+      "Gold",
+      "data/medallion/gold/runs.csv",
+      "61 runs with jacket margin, the cooling-loss temperature, predicted intervals, cost on the plant scale, and pass or fail."
+    ],
+    [
+      "Gold",
+      "data/medallion/gold/holdouts.csv",
+      "10 plant intervals. These are predictions, not batches that ran."
+    ]
+  ],
+  "note": "Bronze is a copy. Silver and gold are derived. python run.py rewrites this directory from the source files."
+}

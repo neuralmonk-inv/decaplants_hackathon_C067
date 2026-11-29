@@ -1,0 +1,25 @@
+{
+  "candidate_id": "C067",
+  "plant_recipe_R401": {
+    "T": 74.0,
+    "eq_B": 1.0,
+    "solvent": 3.2,
+    "t_dose": 3.25,
+    "cat": 1.0
+  },
+  "predicted_plant_outcome": {
+    "yield_pct": 94.1,
+    "yield_pct_90pi": [
+      90.76,
+      98.65
+    ],
+    "impurity_pct": 0.0848,
+    "impurity_pct_90pi": [
+      0.0642,
+      0.1083
+    ],
+    "cost_eur_per_kg": 78.0,
+    "pmi": 6.52
+  },
+  "one_line_rationale": "Dose B over 3.25 h at 74 \u00b0C, 3.2 L/kg, 1 eq and 1 mol% Pd so R-401 stays off the 30 \u00b0C jacket stop and the 90% intervals clear yield, impurity I and residual palladium."
+}

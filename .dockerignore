@@ -1,0 +1,8 @@
+.venv
+**/__pycache__
+**/.next
+**/node_modules
+.git
+YOUR_TOKEN.txt
+data/qdrant
+.phoenix

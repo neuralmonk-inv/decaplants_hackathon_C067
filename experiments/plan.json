@@ -1,0 +1,179 @@
+{
+  "recipe": {
+    "T": 74.0,
+    "eq_B": 1.0,
+    "solvent": 3.2,
+    "t_dose": 3.25,
+    "cat": 1.0
+  },
+  "runs": [
+    {
+      "scale": "lab",
+      "title": "Recipe replicate A",
+      "note": "Same plant recipe in the 1 L reactor. Measures ordinary batch noise before we trust the interval.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 3.25,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "Recipe replicate B",
+      "note": "Second replicate. The plant score punishes a recipe that only works on a good day.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 3.25,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "Colder edge",
+      "note": "The sheet stalls near 70 \u00b0C at low catalyst. Check whether yield really holds just below the recipe.",
+      "conditions": {
+        "T": 72.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 3.25,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "Hotter edge",
+      "note": "Impurity I is the steep response. One step hotter, everything else fixed.",
+      "conditions": {
+        "T": 78.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 3.25,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "Less B",
+      "note": "B is already at the registered floor of 1.00 eq, so this is a third replicate of the recipe rather than a lower-B point.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 3.25,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "More B",
+      "note": "The other side of the impurity slope, still inside the registered range.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.06,
+        "solvent": 3.2,
+        "t_dose": 3.25,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "Leaner solvent",
+      "note": "ELN-0457: below ~2.5\u20133.0 L/kg the slurry stalls. Plant mixing is worse than this flask.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 2.8,
+        "t_dose": 3.25,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "Richer solvent",
+      "note": "Confirms how much I and yield actually buy for the extra solvent, waste and CO\u2082.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.8,
+        "t_dose": 3.25,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "Less catalyst",
+      "note": "Yield cliff and the palladium cap pull in opposite directions.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 3.25,
+        "cat": 0.75
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "More catalyst",
+      "note": "If yield is short, this is the expensive fix. Palladium must stay under 10 ppm.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 3.25,
+        "cat": 1.35
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "Shorter lab dose",
+      "note": "At 1 L the jacket can cool a fast feed. This asks whether dose time changes I when heat is not the limit.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 1.0,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "lab",
+      "title": "Full shift dose",
+      "note": "The 4 h shift cap. Longer time at temperature should raise I slightly if the lab note is right.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 4.0,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "pilot",
+      "title": "Confirm the plant recipe at 50 L",
+      "note": "R-201 at the R-401 recipe. The question is the jacket, not a new chemical idea: margin should stay positive and I should match the lab.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 3.25,
+        "cat": 1.0
+      }
+    },
+    {
+      "scale": "pilot",
+      "title": "Shorter feed on R-201",
+      "note": "Same chemistry, B dosed in 1.75 h. This is the PB-02 failure mode on purpose. If the jacket pins, the plant feed stays at 3.25 h.",
+      "conditions": {
+        "T": 74.0,
+        "eq_B": 1.0,
+        "solvent": 3.2,
+        "t_dose": 1.75,
+        "cat": 1.0
+      }
+    }
+  ]
+}

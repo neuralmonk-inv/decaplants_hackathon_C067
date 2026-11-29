@@ -1,0 +1,37 @@
+{
+  "engine": "llama-index-workflows",
+  "steps": [
+    {
+      "name": "Ingest",
+      "decision": "Bronze stays as written. Silver is one unit system. Flagged rows stay out of the fit.",
+      "detail": "59 bronze rows, 61 silver, 57 in the fit, 4 held out, 31 flagged. Wrote data/medallion/bronze and data/medallion/silver."
+    },
+    {
+      "name": "Model",
+      "decision": "Yield and impurity come from the 1 L sheet. Plant temperature comes from the jacket.",
+      "detail": "54 lab rows in the fit. Yield interval offsets 2.48 down and 3.37 up. PB-02 peak 92.2 \u00b0C, model overshoot 7.05 \u00b0C. Wrote data/medallion/gold (61 runs, 10 holdouts)."
+    },
+    {
+      "name": "Designer",
+      "decision": "Pilots are still in R-201. This step does not post another experiment.",
+      "detail": "12 done, 2 running, 0 not sent, of 14 planned."
+    },
+    {
+      "name": "Optimiser",
+      "decision": "The replicated recipe stays. The search does not walk away from it while the pilots are out.",
+      "detail": "Signed 74 \u00b0C, 1 eq, 3.2 L/kg, 3.25 h, 1 mol%. The search offered 74 \u00b0C, 1.06 eq, 3.2 L/kg, 3.25 h, 0.7 mol% at \u20ac76.37/kg, and it was not adopted. At that point the plant interval is yield 94.1% (90.76\u201398.65), I 0.0848 (upper 0.1083), jacket spare 7.469 kW. If the loop is lost, the unreacted B can take the batch to 105 \u00b0C."
+    },
+    {
+      "name": "Brief",
+      "decision": "Wrote the one-page memo. Yield 94.1%, I 0.0848, \u20ac78.0/kg. The engineer signs it. The workflow does not.",
+      "detail": "submission/recommendation.json, predictions.csv and memo.md. No call to the experiment API."
+    }
+  ],
+  "recipe": {
+    "T": 74.0,
+    "eq_B": 1.0,
+    "solvent": 3.2,
+    "t_dose": 3.25,
+    "cat": 1.0
+  }
+}
