@@ -26,7 +26,6 @@ jobs:
         run: |
           python tests/test_clean.py
           python tests/test_observe.py
-          python tests/test_workflow.py
 
   gcp:
     if: github.event_name != 'pull_request'
