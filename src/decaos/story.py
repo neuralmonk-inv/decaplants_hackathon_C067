@@ -294,7 +294,7 @@ def _story(silver, fit, excluded, recipe, outcome, runs, report):
                 "The question box searches a local index of this same record. The answer is a sentence from the file, with the passage it came from. The sentence is quoted. It is not written by a language model.",
                 "Phoenix keeps the embedding and the passages. The same reads are tools: the signed recipe, a jacket check, the file search, and the remaining budget. Those tools do not submit a run, and they do not change the signed recipe.",
             ],
-            "href": "/agent#ask",
+            "href": "/ask",
             "link": "Ask the file",
         },
         {
@@ -450,7 +450,7 @@ def _platform_path(silver, fit, excluded, recipe, outcome, runs):
                 "Phoenix keeps the embedding and the passages. A language model does not write the answer, "
                 "and nothing here sends a setpoint to R-401."
             ),
-            "href": "/agent",
+            "href": "/ask",
             "link": "Ask the file",
         },
     ]
@@ -1427,8 +1427,9 @@ def _agent(plan, log, recommendation, trace=None, model=None):
         "kicker": "04  ·  Agentic hub",
         "title": "The runs that were actually bought",
         "lead": (
-            f"{spent} of {len(rows)} planned runs are in the log, with the ridge prediction next to the chromatogram that came back. "
-            "The workflow further down refits the sheet. It does not spend another run, and nothing here writes a setpoint to R-401."
+            f"{spent} of {len(rows)} planned runs are in the log. "
+            "The first table is the ridge next to the chromatogram that came back. "
+            "The second is why that run was bought. Nothing here spends another run."
         ),
         "blocks": [
             *([compared] if compared else []),
@@ -1439,42 +1440,8 @@ def _agent(plan, log, recommendation, trace=None, model=None):
                 "rows": rows,
                 "note": (
                     "Lab runs come back immediately and cannot see the plant jacket. They test the chemistry at the edge of this recipe. "
-                    "The two pilots are the heat check. One is the recipe. One doses faster, on purpose, because that is how PB-02 failed. "
-                    "Invalid requests do not spend budget. A repeat of this script will not send a run whose title is already in the log."
+                    "The two pilots are the heat check. One is the recipe. One doses faster, on purpose, because that is how PB-02 failed."
                 ),
-            },
-            {
-                "type": "drawing",
-                "heading": "Every path this workflow can take",
-                "note": (
-                    "LlamaIndex draw_all_possible_flows, from the step type annotations. "
-                    "Boxes are steps. Ellipses are events. Pink starts the run, orange is the memo. "
-                    "This plant has one path: clean, fit, decide, freeze, write."
-                ),
-            },
-            _trace_block(trace),
-            {
-                "type": "layers",
-                "layers": [
-                    {"name": "Ingest", "count": "Bronze → silver", "text": "Reads the sheet, the ELN and the batch record. Flags units. Does not delete the original row."},
-                    {"name": "Model", "count": "Lab + jacket", "text": "Yield and impurity from the 1 L fit. Plant temperature from the heat balance, including how hot the charge gets if cooling is lost. Intervals wider than the lab residual."},
-                    {"name": "Designer", "count": "12 + 2", "text": "Picks the next lab point or pilot against the constraint that is actually binding. Every call carries a written reason."},
-                    {"name": "Optimiser", "count": "One recipe", "text": "Minimises €/kg at the low end of the yield interval. Rejects a recipe whose 90% bound scrapes 90.0% or 0.150%."},
-                    {"name": "Brief", "count": "One page", "text": "Writes the memo the tech-transfer engineer can read in the morning. The engineer signs. The agent does not."},
-                ],
-            },
-            {
-                "type": "table",
-                "heading": "Where this sits next to tools the plant already has",
-                "columns": ["Tool", "The job it already does"],
-                "rows": [
-                    ["Dynochem / Scale-up Suite", "Compares lab, pilot and plant for mixing and heat. This is why R-401 will not match the 1 L glass reactor."],
-                    ["Mettler RC1 / iControl", "Where the calorimetry note came from: −205 kJ/mol and the jacket trace."],
-                    ["Atinary SDLabs", "Self-driving experiment design and multi-objective search. The same instinct as the 12-run budget, without the jacket limit unless you put it in."],
-                    ["Albert, Uncountable", "ELN and recipe records so the model is not reading a one-off export. Stronger on the record than on reactor physics."],
-                    ["JMP, MODDE", "Design of experiments. Still the default in pharma process development. A grid, not a heat balance."],
-                    ["PI, DeltaV, PCS 7, LIMS, MES", "What DecaOS would read after the recipe is approved. Not in this pack. The three batch records are the historian you have."],
-                ],
             },
             {
                 "type": "prose",

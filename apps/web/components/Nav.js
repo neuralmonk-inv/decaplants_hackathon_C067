@@ -22,7 +22,7 @@ const GROUPS = [
   ]],
   ["Intelligence", [
     ["/platform", "Workflows", GitBranch],
-    ["/agent#ask", "Agent", Bot],
+    ["/ask", "Agent", Bot],
     ["/insight#why-these-five-numbers", "Decisions", ListChecks],
   ]],
 ];
