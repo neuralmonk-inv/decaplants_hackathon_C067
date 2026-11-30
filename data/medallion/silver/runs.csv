@@ -48,6 +48,8 @@ L-045,lab,eln,80,1,2.9928,1,1,95.1,0.107,4.59,,,4.5,from_eln,true,"ELN-0702, dro
 PB-01,pilot,batch_record,80,1.1,3,1,1,98.5,0.174,1.24,80.4,32.5,4.3,,true,No deviations.,
 PB-02,pilot,batch_record,85,1.05,3.2,0.6,0.8,97.5,0.234,2.06,92.2,24.9,3.8,jacket_excursion,true,"Jacket at max cooling (25 °C) from 0.17 h to 0.58 h. T peaked at 92.2 °C (setpoint 85 °C). Dosing not interrupted. Shift lead informed, no further action.",
 PB-03,pilot,batch_record,78,1.15,3.5,2,1.2,99.9,0.158,0.74,78.3,53.3,5.9,,true,No deviations.,
+X-180,pilot,api,74,1,3.2,3.25,1,93.4,0.077,6.22,74.2,,4.4,from_api,true,"Confirm the plant recipe at 50 L. R-201 at the R-401 recipe. The question is the jacket, not a new chemical idea: margin should stay positive and I should match the lab.",
+X-181,pilot,api,74,1,3.2,1.75,1,93.7,0.072,6.5,74.1,,4.6,from_api,true,"Shorter feed on R-201. Same chemistry, B dosed in 1.75 h. This is the PB-02 failure mode on purpose. If the jacket pins, the plant feed stays at 3.25 h.",
 X-182,lab,api,74,1,3.2,3.25,1,93.8,0.081,6.3,74,,4.4,from_api,true,Recipe replicate A. Same plant recipe in the 1 L reactor. Measures ordinary batch noise before we trust the interval.,
 X-183,lab,api,74,1,3.2,3.25,1,93.8,0.071,5.76,74.3,,4.3,from_api,true,Recipe replicate B. Second replicate. The plant score punishes a recipe that only works on a good day.,
 X-184,lab,api,72,1,3.2,3.25,1,93.2,0.069,6.74,72.1,,4.3,from_api,true,Colder edge. The sheet stalls near 70 °C at low catalyst. Check whether yield really holds just below the recipe.,

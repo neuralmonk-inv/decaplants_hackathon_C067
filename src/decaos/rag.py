@@ -80,6 +80,7 @@ def corpus():
 
 def index_client(client, docs=None):
     docs = list(docs if docs is not None else corpus())
+    dense_model, sparse_model = _models()
     if client.collection_exists(COLLECTION):
         client.delete_collection(COLLECTION)
     client.create_collection(
@@ -91,7 +92,6 @@ def index_client(client, docs=None):
             "sparse": models.SparseVectorParams(modifier=models.Modifier.IDF),
         },
     )
-    dense_model, sparse_model = _models()
     texts = [doc["text"] for doc in docs]
     dense_vectors = list(dense_model.embed(texts))
     sparse_vectors = list(sparse_model.embed(texts))
@@ -125,7 +125,7 @@ def ask(question, layer=None, client=None):
             note(current, **{"metadata.layer": layer})
         own_client = client is None
         client = client or _open()
-        if own_client and not client.collection_exists(COLLECTION):
+        if own_client and _needs_index(client):
             index_client(client)
         with span("embed question", "EMBEDDING") as embedded:
             note(
@@ -211,6 +211,12 @@ def ask(question, layer=None, client=None):
             "phoenix": UI,
             "trace_id": traced,
         }
+
+
+def _needs_index(client):
+    if not client.collection_exists(COLLECTION):
+        return True
+    return client.count(COLLECTION).count == 0
 
 
 def _open():

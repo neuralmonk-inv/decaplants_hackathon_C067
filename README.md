@@ -25,7 +25,11 @@ python3 run.py
 docker compose up --build
 ```
 
-Open http://localhost:3000. The API is on port 8000. Four pages: data overview, medallion, insight hub, agentic hub.
+Open http://localhost:3000. The API is on port 8000. The main demo path is Home → Platform → Problem → Data → Agent Lab → Decision.
+
+On Workflows, Run workflow executes the same five steps as `python run.py` and rewrites the decision files. It does not call the experiment API.
+
+`/platform` is the complete scientific operating-system view: architecture, scientific connectors and knowledge graph, compute-engine status, typed tool and model registries, application catalog, workflow builder, stale-evidence detection and guardrail reconciliation. It labels capabilities as live, partial, connector-backed or blocked by missing scientific data. DP-7 never presents a mechanistic kinetic model or external property lookup as live when the required data or connection is absent.
 
 Agents connect to the same API at `http://127.0.0.1:8000/mcp`. The tools are `signed_recipe`, `heat_check`, `ask_plant_file`, `experiment_budget`, and `workflow_trace`. They read the file. They do not submit a run and they do not change the signed recipe.
 

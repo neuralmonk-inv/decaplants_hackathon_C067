@@ -111,6 +111,224 @@ def _fmt(value, digits=1):
     return str(value)
 
 
+def _story(silver, fit, excluded, recipe, outcome, runs, report):
+    """One reading of the platform. Every figure is taken from this file."""
+    pred = (report or {}).get("prediction") or {}
+    plant = ((report or {}).get("heat_at_recipe") or {}).get("plant") or {}
+    unit_flags = {"temp_was_fahrenheit", "impurity_was_ppm", "cat_was_equivalents"}
+    rewritten = sum(1 for row in silver if unit_flags.intersection(row.get("flags") or []))
+    arrived = len(fit) + len(excluded)
+    spent = [row for row in runs if row.get("status") in ("done", "running")]
+    confirm = next(
+        (row for row in runs if row.get("title") == "Confirm the plant recipe at 50 L" and row.get("result")),
+        None,
+    )
+    if recipe:
+        sign = (
+            f"{_fmt(recipe['T'])} °C, {_fmt(recipe['eq_B'], 2)} eq B, "
+            f"{_fmt(recipe['solvent'], 2)} L/kg, {_fmt(recipe['t_dose'], 2)} h, {_fmt(recipe['cat'], 2)} mol% Pd"
+        )
+    else:
+        sign = "The recipe is not frozen yet"
+    if outcome:
+        quality = (
+            f"{outcome['yield_pct']:.1f}% yield, interval {outcome['yield_pct_90pi'][0]:.1f}–{outcome['yield_pct_90pi'][1]:.1f}. "
+            f"Impurity I {outcome['impurity_pct']:.3f}, interval {outcome['impurity_pct_90pi'][0]:.3f}–{outcome['impurity_pct_90pi'][1]:.3f}."
+        )
+        cost = f"€{outcome['cost_eur_per_kg']:.0f}"
+    else:
+        quality = "The intervals are not on the file yet."
+        cost = "—"
+    parts_sentence = "The cost sheet is the client function in tools/economics.py."
+    if recipe and outcome:
+        parts, batch_kg = _cost_parts(recipe, outcome["yield_pct"])
+        ordered = sorted(parts.items(), key=lambda item: -item[1])
+        top_name, top_value = ordered[0]
+        second_name, second_value = ordered[1]
+        parts_sentence = (
+            f"At the predicted yield one 500 L batch makes about {batch_kg:.0f} kg of P. "
+            f"{top_name} is the largest piece, €{top_value:.0f} per kg, then {second_name} at €{second_value:.0f}. "
+            f"The total is {cost} per kg. Reactor time is €450 an hour. "
+            "Every extra litre of solvent is bought, washed, and billed again as waste and CO₂."
+        )
+    pd_sentence = ""
+    if pred.get("pd_ppm") is not None:
+        pd_sentence = (
+            f" Residual palladium lands near {pred['pd_ppm']:.1f} ppm, "
+            f"upper interval {pred['pd_hi90']:.1f}, against a cap of 10."
+        )
+    heat_sentence = "The plant jacket balance is not on the file yet."
+    if plant:
+        heat_sentence = (
+            f"On R-401 this dose releases about {plant['q_dose_kW']:.1f} kW. "
+            f"The jacket can take about {plant['q_cool_kW']:.1f} kW, so {plant['cooling_margin_kW']:.1f} kW is spare."
+        )
+        if pred.get("mtsr_C") is not None:
+            heat_sentence += (
+                f" If cooling is lost, the B still in the pot can take the batch to {pred['mtsr_C']:.0f} °C. "
+                "The flask and the plant share that figure, because it comes from the unreacted B. "
+                "What changes at 500 L is whether the jacket can stop the batch getting there."
+            )
+    if confirm:
+        res = confirm["result"]
+        pilot_sentence = (
+            f"The 50 L batch of this charge peaked at {res['T_max']:.1f} °C, "
+            f"yield {res['yield_pct']:.1f}%, impurity {res['impurity_pct']:.3f}."
+        )
+    else:
+        pilot_sentence = "The 50 L confirmation is not in the log yet."
+    if recipe:
+        solvent_line = (
+            f"Solvent stays at {_fmt(recipe['solvent'], 2)} L/kg, just above the line where the lab slurry stalled. "
+            "Less solvent would put more kilograms in the same 500 L. It would also ask a slower plant impeller to stir lumps."
+        )
+    else:
+        solvent_line = (
+            "Solvent stays just above the line where the lab slurry stalled. "
+            "Less solvent would put more kilograms in the same 500 L. It would also ask a slower plant impeller to stir lumps."
+        )
+    chapters = [
+        {
+            "id": "overview",
+            "index": "01",
+            "kicker": "Overview",
+            "title": "Where the work stands",
+            "paragraphs": [
+                "Next month step DP-7 runs in R-401, a 630 L glass-lined reactor filled to 500 L. The step is a palladium-catalysed coupling in 2-MeTHF. A plus B makes P. P plus B makes I, and later steps do not remove I.",
+                "The overview is the desk for that fact. The 1 L sheet is in the file. The 50 L batches are the evidence you can ask about the jacket. R-401 has not been run. The platform stops at a recommendation a person can sign.",
+            ],
+            "href": "/",
+            "link": "Open the overview",
+        },
+        {
+            "id": "knowledge",
+            "index": "02",
+            "kicker": "Knowledge",
+            "title": "The chemistry that is already fixed",
+            "paragraphs": [
+                "Five knobs are still free: temperature, equivalents of B, solvent ratio, how long B is dosed, and catalyst loading. Four limits are not. Yield at least 90%. Impurity I at most 0.15 area%. Residual palladium at most 10 ppm. The dose has to finish inside one shift, so four hours is the ceiling.",
+                "The knowledge screen puts each limit next to the reason it exists. It also says why the public reaction sets answer a different question. They predict a yield in a well. This file has to survive a jacket, a shift, and a euro-per-kilogram sheet.",
+            ],
+            "href": "/overview",
+            "link": "Open knowledge",
+        },
+        {
+            "id": "data",
+            "index": "03",
+            "kicker": "Data",
+            "title": "Three copies, on purpose",
+            "paragraphs": [
+                f"The record holds {arrived} rows: the original sheet, the ELN, the pilot logs, and the runs this budget bought. {rewritten} of the original ones used a unit a busy person would misread, Fahrenheit or ppm or catalyst written as equivalents. {len(excluded)} stay in the record and out of the fit, including the duplicate yield that does not close.",
+                "Bronze keeps the file as it arrived. Silver is one unit system. Gold adds what the sheet cannot see: plant cost, residual palladium, and the temperature the jacket can actually hold. A row is left out of the model without being deleted.",
+            ],
+            "href": "/architecture",
+            "link": "Open the data",
+        },
+        {
+            "id": "models",
+            "index": "04",
+            "kicker": "Models",
+            "title": "The number a person could sign",
+            "paragraphs": [
+                f"The models screen is the recipe, the checks, and the uncertainty around them. {sign}. {quality}{pd_sentence}",
+                "The checks use the cautious end of the 90% interval, not the point in the middle. A batch that clears the spec only on a good day is not the one written down. Ten further plant conditions are predicted here. They are not run.",
+            ],
+            "href": "/insight",
+            "link": "Open the models",
+        },
+        {
+            "id": "simulation",
+            "index": "05",
+            "kicker": "Simulation",
+            "title": "Why the flask was kind",
+            "paragraphs": [
+                "Cooling area per volume falls from about 60 m²/m³ in the 1 L flask to about 4 m²/m³ in R-401. The plant jacket is tempered water. It cannot go below 30 °C, and the reactor with brine is booked for another product. A short dose looked harmless in the lab because the flask can remove the heat.",
+                heat_sentence + " The simulation screen puts this same recipe on the lab, the pilot and the plant.",
+            ],
+            "href": "/insight#the-same-recipe-three-reactors",
+            "link": "Open the simulation",
+        },
+        {
+            "id": "optimization",
+            "index": "06",
+            "kicker": "Optimization",
+            "title": "Cheap only after the batch passes",
+            "paragraphs": [
+                f"A passed batch is scored on euros per kilogram of P. {solvent_line}",
+                parts_sentence,
+            ],
+            "href": "/insight#where-the-kg-comes-from",
+            "link": "Open the cost",
+        },
+        {
+            "id": "experiments",
+            "index": "07",
+            "kicker": "Experiments",
+            "title": "What the budget was allowed to answer",
+            "paragraphs": [
+                f"{len(spent)} of 14 planned runs are in. Twelve are 1 L flask runs. They test the chemistry at the edge of this recipe: hotter, colder, more B, less catalyst, leaner solvent, a one-hour dose and a full shift. A flask cannot see the plant jacket.",
+                f"The two pilots can. One is this recipe. One doses faster, because a short feed is how an earlier 50 L batch missed the impurity. {pilot_sentence} A request that is out of range does not spend budget. A repeat does not send a title that is already in the log.",
+            ],
+            "href": "/agent",
+            "link": "Open the experiments",
+        },
+        {
+            "id": "workflows",
+            "index": "08",
+            "kicker": "Workflows",
+            "title": "The same decision, run again",
+            "paragraphs": [
+                "Five steps replay the argument on this record: clean the file, fit the lab, correct for the jacket, freeze one recipe, write the memo. Running the workflow does that again. It does not call the experiment API, and it does not spend a run.",
+                "The trace is what each step decided. A person still signs the recipe. The workflow writes the files and stops.",
+            ],
+            "href": "/platform",
+            "link": "Open workflows",
+        },
+        {
+            "id": "agent",
+            "index": "09",
+            "kicker": "Agent",
+            "title": "A question, answered from the file",
+            "paragraphs": [
+                "The question box searches a local index of this same record. The answer is a sentence from the file, with the passage it came from. The sentence is quoted. It is not written by a language model.",
+                "Phoenix keeps the embedding and the passages. The same reads are tools: the signed recipe, a jacket check, the file search, and the remaining budget. Those tools do not submit a run, and they do not change the signed recipe.",
+            ],
+            "href": "/agent#ask",
+            "link": "Ask the file",
+        },
+        {
+            "id": "decisions",
+            "index": "10",
+            "kicker": "Decisions",
+            "title": "What to watch on the first 500 L batch",
+            "paragraphs": [
+                f"What is left is a signature. {sign}. {quality} The cost is {cost} per kg of P if the batch passes.",
+                "During the feed, watch the jacket. If it sits on 30 °C, slow the pump. Impurity I is made by the temperature the mixture actually reaches, and later steps do not remove it. The quiet failure is the other direction: unreacted A. A colder batch, or one with less catalyst, can miss 90% without ever overheating.",
+            ],
+            "href": "/insight#why-these-five-numbers",
+            "link": "Open the decision",
+        },
+    ]
+    return {
+        "kicker": "DecaOS · how to read the platform",
+        "title": "One file, read until a person can sign R-401.",
+        "lead": (
+            "The screens are one argument. This page reads them in the order a person would use them: "
+            "what the campaign is, what the file actually says, what the plant can cool, what the budget was for, "
+            "and the recipe that is left to sign."
+        ),
+        "sign": sign,
+        "sign_note": f"{quality} {cost} per kg of P if the batch passes.",
+        "chapters": chapters,
+        "close": (
+            "Read this way, the platform is one record. Overview is the campaign. Knowledge is the chemistry and the limits. "
+            "Data keeps what people wrote. Models and simulation say what R-401 can cool, and what it would cost. "
+            "Experiments are the questions that were worth a run. Workflows replay the decision. "
+            "The agent quotes the file. Decisions is the page a tech-transfer engineer can act on in the morning."
+        ),
+    }
+
+
 def build_pages():
     pack = load_pack()
     recommendation = _read(SUBMISSION / "recommendation.json", None)
@@ -125,9 +343,11 @@ def build_pages():
     recipe = (recommendation or {}).get("plant_recipe_R401")
     outcome = (recommendation or {}).get("predicted_plant_outcome")
 
-    home = _home(fit, excluded, recipe, outcome, spent, silver, log.get("runs", []))
+    runs = log.get("runs", [])
+    home = _home(fit, excluded, recipe, outcome, spent, silver, runs)
     return {
         "home": home,
+        "story": _story(silver, fit, excluded, recipe, outcome, runs, report),
         "overview": _overview(pack, fit, excluded),
         "architecture": _architecture(silver, fit, excluded, (report or {}).get("prediction")),
         "insight": _insight(pack, recommendation, report),

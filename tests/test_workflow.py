@@ -1,17 +1,26 @@
 """The LlamaIndex workflow freezes the replicated recipe and does not touch the API."""
 
+import asyncio
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from decaos.agent_flow import run_agent_sync
+from decaos.agent_flow import iter_agent
+
+
+async def _collect():
+    return [event async for event in iter_agent()]
 
 
 def test_workflow_pins_the_replicated_recipe():
-    result = run_agent_sync()
-    names = [step["name"] for step in result["steps"]]
+    events = asyncio.run(_collect())
+    names = [event["name"] for event in events if event["type"] == "step"]
+    result = events[-1]["result"]
+    assert events[0]["type"] == "start"
+    assert events[-1]["type"] == "done"
+    assert names == [step["name"] for step in result["steps"]]
     assert names == ["Ingest", "Model", "Designer", "Optimiser", "Brief"]
     recipe = result["recipe"]
     assert recipe["T"] == 74.0

@@ -1,0 +1,15 @@
+.venv
+.git
+.github
+**/.next
+**/node_modules
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.phoenix
+data/qdrant
+.DS_Store
+YOUR_TOKEN.txt
+credentials.json
+gcp-key.json
+*.pem

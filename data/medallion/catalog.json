@@ -23,7 +23,7 @@
     [
       "Silver",
       "data/medallion/silver/runs.csv",
-      "61 runs. \u00b0C, mol%, L/kg, hours, area%. Flags keep the translation."
+      "63 runs. \u00b0C, mol%, L/kg, hours, area%. Flags keep the translation."
     ],
     [
       "Silver",
@@ -33,7 +33,7 @@
     [
       "Gold",
       "data/medallion/gold/runs.csv",
-      "61 runs with jacket margin, the cooling-loss temperature, predicted intervals, cost on the plant scale, and pass or fail."
+      "63 runs with jacket margin, the cooling-loss temperature, predicted intervals, cost on the plant scale, and pass or fail."
     ],
     [
       "Gold",

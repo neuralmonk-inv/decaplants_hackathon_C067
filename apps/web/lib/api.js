@@ -1,4 +1,7 @@
-const base = () => process.env.API_INTERNAL_URL || "http://127.0.0.1:8000";
+const base = () => {
+  const configured = process.env["API_INTERNAL_URL"];
+  return configured || "http://127.0.0.1:8000";
+};
 
 export async function load(path) {
   const response = await fetch(`${base()}${path}`, { cache: "no-store" });

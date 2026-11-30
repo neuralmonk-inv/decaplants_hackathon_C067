@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 
-from workflows import Workflow, step
+from workflows import Context, Workflow, step
 from workflows.events import Event, StartEvent, StopEvent
 
 from decaos.clean import load_pack
@@ -40,6 +41,15 @@ class Frozen(Event):
     recipe: dict[str, float]
 
 
+class StepNoted(Event):
+    """One finished step, published so the page can show it before the run ends."""
+
+    name: str
+    decision: str
+    detail: str
+    index: int
+
+
 def _note(steps, name, decision, detail):
     copied = list(steps)
     copied.append({"name": name, "decision": decision, "detail": detail})
@@ -56,6 +66,14 @@ def _mark(current, decision, detail):
     note(current, **{"input.value": decision, "output.value": detail})
 
 
+def _finish(ctx, steps, name, decision, detail):
+    done = _note(steps, name, decision, detail)
+    ctx.write_event_to_stream(
+        StepNoted(name=name, decision=decision, detail=detail, index=len(done))
+    )
+    return done
+
+
 def _recipe_line(cond):
     return (
         f"{cond['T']:g} °C, {cond['eq_B']:g} eq, {cond['solvent']:g} L/kg, "
@@ -67,7 +85,7 @@ class PlantWorkflow(Workflow):
     """Clean, fit, decide, freeze, write. No network."""
 
     @step
-    async def ingest(self, ev: StartEvent) -> Ingested:
+    async def ingest(self, ctx: Context, ev: StartEvent) -> Ingested:
         with span("Ingest", "CHAIN") as current:
             pack = load_pack()
             written = write_medallion(pack)
@@ -81,10 +99,10 @@ class PlantWorkflow(Workflow):
                 "Wrote data/medallion/bronze and data/medallion/silver."
             )
             _mark(current, decision, detail)
-            return Ingested(steps=_note([], "Ingest", decision, detail))
+            return Ingested(steps=_finish(ctx, [], "Ingest", decision, detail))
 
     @step
-    async def fit(self, ev: Ingested) -> Fitted:
+    async def fit(self, ctx: Context, ev: Ingested) -> Fitted:
         with span("Model", "CHAIN") as current:
             pack = load_pack()
             model = ProcessModel(pack)
@@ -98,10 +116,10 @@ class PlantWorkflow(Workflow):
                 f"Wrote data/medallion/gold ({written['gold']} runs, {written['holdouts']} holdouts)."
             )
             _mark(current, decision, detail)
-            return Fitted(steps=_note(ev.steps, "Model", decision, detail))
+            return Fitted(steps=_finish(ctx, ev.steps, "Model", decision, detail))
 
     @step
-    async def design(self, ev: Fitted) -> Designed:
+    async def design(self, ctx: Context, ev: Fitted) -> Designed:
         with span("Designer", "CHAIN") as current:
             plan = _read(EXPERIMENTS / "plan.json", {"runs": []})
             log = _read(EXPERIMENTS / "log.json", {"runs": []})
@@ -123,10 +141,10 @@ class PlantWorkflow(Workflow):
                 decision = "Every planned title is already in the log. Nothing new to send."
             detail = f"{done} done, {running} running, {waiting} not sent, of {len(plan.get('runs', []))} planned."
             _mark(current, decision, detail)
-            return Designed(steps=_note(ev.steps, "Designer", decision, detail))
+            return Designed(steps=_finish(ctx, ev.steps, "Designer", decision, detail))
 
     @step
-    async def freeze(self, ev: Designed) -> Frozen:
+    async def freeze(self, ctx: Context, ev: Designed) -> Frozen:
         with span("Optimiser", "CHAIN") as current:
             pack = load_pack()
             model = ProcessModel(pack)
@@ -153,10 +171,10 @@ class PlantWorkflow(Workflow):
                 f"If the loop is lost, the unreacted B can take the batch to {pred['mtsr_C']:.0f} °C."
             )
             _mark(current, decision, detail)
-            return Frozen(steps=_note(ev.steps, "Optimiser", decision, detail), recipe=recipe)
+            return Frozen(steps=_finish(ctx, ev.steps, "Optimiser", decision, detail), recipe=recipe)
 
     @step
-    async def brief(self, ev: Frozen) -> StopEvent:
+    async def brief(self, ctx: Context, ev: Frozen) -> StopEvent:
         with span("Brief", "CHAIN") as current:
             written = build_submission()
             got = _round_cond(written["plant_recipe_R401"])
@@ -168,7 +186,7 @@ class PlantWorkflow(Workflow):
                 f"€{out['cost_eur_per_kg']}/kg. The engineer signs it. The workflow does not."
             )
             detail = "submission/recommendation.json, predictions.csv and memo.md. No call to the experiment API."
-            steps = _note(ev.steps, "Brief", decision, detail)
+            steps = _finish(ctx, ev.steps, "Brief", decision, detail)
             _mark(current, decision, detail)
             return StopEvent(
                 result={
@@ -206,6 +224,30 @@ async def run_agent():
 
 def run_agent_sync():
     return asyncio.run(run_agent())
+
+
+async def iter_agent():
+    """Run the plant decision and yield each step as soon as it finishes."""
+    started = time.perf_counter()
+    yield {"type": "start", "total": 5}
+    with span("PlantWorkflow", "AGENT") as current:
+        note(current, **{"input.value": "DP-7 plant decision", "agent.name": "PlantWorkflow"})
+        workflow = PlantWorkflow(timeout=180)
+        handler = workflow.run()
+        async for ev in handler.stream_events():
+            if isinstance(ev, StepNoted):
+                yield {
+                    "type": "step",
+                    "name": ev.name,
+                    "decision": ev.decision,
+                    "detail": ev.detail,
+                    "index": ev.index,
+                }
+        result = await handler
+        _write_trace(result)
+        note(current, **{"output.value": json.dumps(result["recipe"])})
+    elapsed_ms = round((time.perf_counter() - started) * 1000)
+    yield {"type": "done", "elapsed_ms": elapsed_ms, "result": result}
 
 
 if __name__ == "__main__":

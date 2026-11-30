@@ -5,7 +5,7 @@
   "yield_interval_down": 2.476,
   "yield_interval_up": 3.37,
   "n_lab_fit": 54,
-  "n_pilot_fit": 3,
+  "n_pilot_fit": 5,
   "yield_scale_bias": 0.0,
   "log_impurity_scale_bias": 0.0,
   "pilot_checks": [
@@ -38,6 +38,26 @@
       "yield_pred_at_Tmax": 96.62,
       "impurity_obs": 0.158,
       "impurity_pred_at_Tmax": 0.1806
+    },
+    {
+      "run_id": "X-180",
+      "T_set": 74.0,
+      "T_max_obs": 74.2,
+      "overshoot_pred": 0.0,
+      "yield_obs": 93.4,
+      "yield_pred_at_Tmax": 94.13,
+      "impurity_obs": 0.077,
+      "impurity_pred_at_Tmax": 0.086
+    },
+    {
+      "run_id": "X-181",
+      "T_set": 74.0,
+      "T_max_obs": 74.1,
+      "overshoot_pred": 0.0,
+      "yield_obs": 93.7,
+      "yield_pred_at_Tmax": 92.69,
+      "impurity_obs": 0.072,
+      "impurity_pred_at_Tmax": 0.0798
     }
   ],
   "prediction": {

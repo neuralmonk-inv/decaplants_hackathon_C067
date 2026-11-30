@@ -1,27 +1,21 @@
 import Link from "next/link";
+import { Hexagon } from "lucide-react";
 import Nav from "./Nav";
 
 export default function Shell({ children }) {
   return (
-    <>
-      <header className="bar">
-        <div className="frame bar-inner">
-          <Link href="/" className="brand">
-            <i className="mark" aria-hidden="true" />
-            DecaOS
-            <em>DP-7</em>
-          </Link>
-          <Nav />
-        </div>
+    <div className="ws">
+      <header className="ws-top">
+        <Link href="/" className="ws-brand" aria-label="DecaOS platform">
+          <span className="ws-mark"><Hexagon size={15} strokeWidth={2.2} /></span>
+          DecaOS
+        </Link>
+        <span className="ws-platform">Platform</span>
       </header>
-      <main className="frame">{children}</main>
-      <footer>
-        <div className="frame foot">
-          <span>DecaOS · DP-7</span>
-          <span>Candidate C067</span>
-          <span>A recommendation. Nothing is written to R-401.</span>
-        </div>
-      </footer>
-    </>
+      <div className="ws-body">
+        <Nav />
+        <main className="ws-main">{children}</main>
+      </div>
+    </div>
   );
 }

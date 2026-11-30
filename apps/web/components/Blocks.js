@@ -67,16 +67,24 @@ function Budget({ rows }) {
 
 function toneClass(tone) {
   if (tone === "bad") return "border-t-destructive";
-  if (tone === "warn") return "border-t-[var(--copper)]";
+  if (tone === "warn") return "border-t-[var(--blue)]";
   return "border-t-primary";
+}
+
+function slug(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 export default function Blocks({ blocks }) {
   return blocks.map((block, index) => {
     if (block.type === "prose") {
       return (
-        <section key={index} className="my-10">
-          <h2 className="mb-3 border-b border-border pb-2 font-serif text-3xl">{block.heading}</h2>
+        <section key={index} id={slug(block.heading)} className="my-10">
+          <h2 className="mb-3 border-b border-border pb-2">{block.heading}</h2>
           {block.paragraphs.map((paragraph) => (
             <p key={paragraph.slice(0, 48)} className="mb-3 max-w-[68ch] text-[17px] leading-relaxed">
               {paragraph}
@@ -91,8 +99,8 @@ export default function Blocks({ blocks }) {
       const heat = heading.toLowerCase().includes("three reactors");
       const cost = heading.includes("€/kg");
       return (
-        <section key={index} className="my-10">
-          <h2 className="mb-3 border-b border-border pb-2 font-serif text-3xl">{heading}</h2>
+        <section key={index} id={slug(heading)} className="my-10">
+          <h2 className="mb-3 border-b border-border pb-2">{heading}</h2>
           {heat && <HeatChart rows={block.rows} />}
           {cost && <CostChart rows={block.rows} />}
           {budget ? <Budget rows={block.rows} /> : <DataTable columns={block.columns} rows={block.rows} />}
@@ -147,8 +155,8 @@ export default function Blocks({ blocks }) {
     if (block.type === "gates" || block.type === "panels") {
       const items = block.items || [];
       return (
-        <section key={index} className="my-10">
-          <h2 className="mb-3 border-b border-border pb-2 font-serif text-3xl">{block.heading}</h2>
+        <section key={index} id={slug(block.heading)} className="my-10">
+          <h2 className="mb-3 border-b border-border pb-2">{block.heading}</h2>
           {block.intro && <p className="mb-4 max-w-[68ch]">{block.intro}</p>}
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {items.map((item) => (
@@ -185,8 +193,8 @@ export default function Blocks({ blocks }) {
     }
     if (block.type === "drawing") {
       return (
-        <section key={index} className="my-10">
-          <h2 className="mb-3 border-b border-border pb-2 font-serif text-3xl">{block.heading}</h2>
+        <section key={index} id={slug(block.heading)} className="my-10">
+          <h2 className="mb-3 border-b border-border pb-2">{block.heading}</h2>
           <iframe
             title={block.heading}
             src="/workflow/drawing"
@@ -199,8 +207,8 @@ export default function Blocks({ blocks }) {
     if (block.type === "trace") {
       const steps = block.steps || [];
       return (
-        <section key={index} className="my-10">
-          <h2 className="mb-3 border-b border-border pb-2 font-serif text-3xl">{block.heading}</h2>
+        <section key={index} id={slug(block.heading)} className="my-10">
+          <h2 className="mb-3 border-b border-border pb-2">{block.heading}</h2>
           <ol className="grid gap-3">
             {steps.map((step, i) => (
               <li key={step.name}>
@@ -225,8 +233,8 @@ export default function Blocks({ blocks }) {
     }
     if (block.type === "pilots") {
       return (
-        <section key={index} className="my-10">
-          <h2 className="mb-3 border-b border-border pb-2 font-serif text-3xl">{block.heading}</h2>
+        <section key={index} id={slug(block.heading)} className="my-10">
+          <h2 className="mb-3 border-b border-border pb-2">{block.heading}</h2>
           <div className="mb-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {block.series.map((series) => (
               <PilotChart key={series.run_id} run={series.run_id} setpoint={series.setpoint} points={series.points} />

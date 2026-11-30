@@ -30,4 +30,4 @@ The fit uses the cleaned 1 L sheet, including the five July runs that were missi
 
 **What I would run next**
 
-Two 1 L replicates of this recipe returned yield 93.8%, 93.8% and impurity I 0.081, 0.071. Cutting catalyst to 0.75 mol% dropped the lab yield to 91.2%, so the plant stays at 1 mol%. Both 50 L batches are already in R-201. This recipe does not move until those jackets come back. If the shorter feed pins the 25 °C jacket, the plant dose stays where it is.
+Two 1 L replicates of this recipe returned yield 93.8%, 93.8% and impurity I 0.081, 0.071. Cutting catalyst to 0.75 mol% dropped the lab yield to 91.2%, so the plant stays at 1 mol%. The pilot jackets are back. Change the plant dose only if the margin was under about 1 kW. Otherwise sign R-401 and watch the first feed.
