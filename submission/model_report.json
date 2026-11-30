@@ -371,5 +371,68 @@
         "solvent": false
       }
     }
-  ]
+  ],
+  "regression": {
+    "n_lab": 54,
+    "n_pilot_check": 5,
+    "lam": 3.0,
+    "r2_yield": 0.568,
+    "r2_log_impurity": 0.955,
+    "mae_yield": 1.845,
+    "mae_log_impurity": 0.123,
+    "sigma_yield": 1.089,
+    "sigma_log_impurity": 0.11,
+    "yield_equation": "Yield % = 95.202 +1.716\u00b7(T\u221280)/10 +1.558\u00b7(eqB\u22121.10)/0.10 +0.607\u00b7(L/kg\u22123.5) +0.953\u00b7(h\u22121.5) +2.284\u00b7(mol%\u22121) -6.965\u00b7max(0, 3\u2212L/kg)\u00b2 +0.157\u00b7max(0, T\u221295)",
+    "impurity_equation": "log(impurity %) = -1.802 +0.717\u00b7(T\u221280)/10 +0.356\u00b7(eqB\u22121.10)/0.10 -0.136\u00b7(L/kg\u22123.5) +0.045\u00b7(h\u22121.5) +0.059\u00b7(mol%\u22121) +0.249\u00b7max(0, 3\u2212L/kg)\u00b2 +0.016\u00b7max(0, T\u221295)",
+    "terms": [
+      {
+        "label": "Intercept, at 80 \u00b0C, 1.10 eq, 3.5 L/kg, 1.5 h, 1.0 mol%",
+        "code": "1",
+        "yield": 95.2022,
+        "log_impurity": -1.8016
+      },
+      {
+        "label": "Temperature, per 10 \u00b0C above 80",
+        "code": "(T\u221280)/10",
+        "yield": 1.7159,
+        "log_impurity": 0.7165
+      },
+      {
+        "label": "B equivalents, per 0.10 above 1.10",
+        "code": "(eqB\u22121.10)/0.10",
+        "yield": 1.5578,
+        "log_impurity": 0.3556
+      },
+      {
+        "label": "Solvent, per L/kg above 3.5",
+        "code": "(L/kg\u22123.5)",
+        "yield": 0.6066,
+        "log_impurity": -0.1361
+      },
+      {
+        "label": "Dosing time, per hour above 1.5",
+        "code": "(h\u22121.5)",
+        "yield": 0.9525,
+        "log_impurity": 0.045
+      },
+      {
+        "label": "Catalyst, per mol% above 1.0",
+        "code": "(mol%\u22121)",
+        "yield": 2.2842,
+        "log_impurity": 0.0585
+      },
+      {
+        "label": "Thick slurry, (max(0, 3.0 \u2212 L/kg))\u00b2",
+        "code": "max(0, 3\u2212L/kg)\u00b2",
+        "yield": -6.9651,
+        "log_impurity": 0.249
+      },
+      {
+        "label": "Hot tail, per \u00b0C above 95",
+        "code": "max(0, T\u221295)",
+        "yield": 0.157,
+        "log_impurity": 0.016
+      }
+    ]
+  }
 }

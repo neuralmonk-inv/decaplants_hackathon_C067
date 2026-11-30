@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CostChart, HeatChart, PilotChart } from "@/components/Charts";
+import { CostChart, FitChart, HeatChart, PilotChart } from "@/components/Charts";
 
 function statusBadge(cell) {
   if (cell === "Pass" || cell === "Fit") return <Badge>{cell}</Badge>;
@@ -103,6 +103,7 @@ export default function Blocks({ blocks }) {
           <h2 className="mb-3 border-b border-border pb-2">{heading}</h2>
           {heat && <HeatChart rows={block.rows} />}
           {cost && <CostChart rows={block.rows} />}
+          {block.points?.length ? <FitChart points={block.points} /> : null}
           {budget ? <Budget rows={block.rows} /> : <DataTable columns={block.columns} rows={block.rows} />}
           {block.note && <p className="note">{block.note}</p>}
         </section>
@@ -122,6 +123,30 @@ export default function Blocks({ blocks }) {
               </CardContent>
             </Card>
           ))}
+        </section>
+      );
+    }
+    if (block.type === "regression") {
+      return (
+        <section key={index} id={slug(block.heading)} className="my-10">
+          <h2 className="mb-3 border-b border-border pb-2">{block.heading}</h2>
+          {block.intro && <p className="mb-4 max-w-[68ch]">{block.intro}</p>}
+          {block.equations?.map((equation) => (
+            <p key={equation} className="fit-equation">{equation}</p>
+          ))}
+          <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {(block.stats || []).map((item) => (
+              <Card key={item.label} className="rounded-md border-t-2 border-t-primary py-3 shadow-none">
+                <CardHeader className="px-4">
+                  <CardDescription className="tracking-[0.08em] uppercase">{item.label}</CardDescription>
+                  <CardTitle className="font-serif text-3xl">{item.value}</CardTitle>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+          <FitChart points={block.points} />
+          <DataTable columns={block.columns} rows={block.rows} />
+          {block.note && <p className="note">{block.note}</p>}
         </section>
       );
     }

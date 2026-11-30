@@ -21,6 +21,28 @@ PD_PER_MOLPCT = 4.65
 # only at plant scale. This is an assumption, not a fitted coefficient.
 PLANT_SOLVENT_FLOOR = 3.2
 PLANT_THICK_YIELD_PER_L = 8.0
+RIDGE_LAMBDA = 3.0
+# Centred on a mobile lab point so the intercept is a yield, not an extrapolation.
+TERM_LABELS = [
+    "Intercept, at 80 °C, 1.10 eq, 3.5 L/kg, 1.5 h, 1.0 mol%",
+    "Temperature, per 10 °C above 80",
+    "B equivalents, per 0.10 above 1.10",
+    "Solvent, per L/kg above 3.5",
+    "Dosing time, per hour above 1.5",
+    "Catalyst, per mol% above 1.0",
+    "Thick slurry, (max(0, 3.0 − L/kg))²",
+    "Hot tail, per °C above 95",
+]
+TERM_CODES = [
+    "1",
+    "(T−80)/10",
+    "(eqB−1.10)/0.10",
+    "(L/kg−3.5)",
+    "(h−1.5)",
+    "(mol%−1)",
+    "max(0, 3−L/kg)²",
+    "max(0, T−95)",
+]
 
 
 def _features(T, eq_B, solvent, t_dose, cat):
@@ -38,6 +60,16 @@ def _features(T, eq_B, solvent, t_dose, cat):
 
 def _clip(value, lo, hi):
     return max(lo, min(hi, value))
+
+
+def _r2(targets, residuals):
+    if len(targets) < 2:
+        return 0.0
+    mu = mean(targets)
+    total = sum((y - mu) ** 2 for y in targets)
+    if total <= 1e-12:
+        return 0.0
+    return 1.0 - sum(r * r for r in residuals) / total
 
 
 def _quantile(xs, p):
@@ -69,11 +101,26 @@ class ProcessModel:
             yield_y.append(row["yield_pct"])
             imp_x.append(feats)
             imp_y.append(math.log(max(row["impurity_pct"], 0.02)))
-        self.yield_coef = ridge(yield_x, yield_y, lam=3.0)
-        self.imp_coef = ridge(imp_x, imp_y, lam=3.0)
+        self.yield_coef = ridge(yield_x, yield_y, lam=RIDGE_LAMBDA)
+        self.imp_coef = ridge(imp_x, imp_y, lam=RIDGE_LAMBDA)
 
         y_resid = [y - dot(x, self.yield_coef) for x, y in zip(yield_x, yield_y)]
         i_resid = [y - dot(x, self.imp_coef) for x, y in zip(imp_x, imp_y)]
+        self.r2_yield = _r2(yield_y, y_resid)
+        self.r2_log_imp = _r2(imp_y, i_resid)
+        self.mae_yield = mean([abs(v) for v in y_resid]) if y_resid else 0.0
+        self.mae_log_imp = mean([abs(v) for v in i_resid]) if i_resid else 0.0
+        self.fit_points = []
+        for row, feats in zip(lab, yield_x):
+            self.fit_points.append(
+                {
+                    "id": row["run_id"],
+                    "yield_obs": round(float(row["yield_pct"]), 2),
+                    "yield_hat": round(dot(feats, self.yield_coef), 2),
+                    "imp_obs": round(float(row["impurity_pct"]), 4),
+                    "imp_hat": round(math.exp(dot(feats, self.imp_coef)), 4),
+                }
+            )
         # Sigma is taken on the mobile-slurry window. L-021 (2.0 L/kg, yield 67%)
         # stays in the fit so the thick-slurry term is real, but it must not make
         # every 3.5 L/kg prediction look ±4 yield points wide.
@@ -124,6 +171,40 @@ class ProcessModel:
         self.yield_scale_bias = min(0.0, mean(pilot_yield_gap)) if pilot_yield_gap else 0.0
         self.log_imp_scale_bias = max(0.0, mean(pilot_log_gap)) if pilot_log_gap else 0.0
         self.api_pilot_n = len(api_pilot)
+
+    def regression_view(self):
+        """The ridge that was actually fit. Pilots are not rows in it."""
+        terms = []
+        yield_parts = []
+        impurity_parts = []
+        for label, code, y_coef, i_coef in zip(TERM_LABELS, TERM_CODES, self.yield_coef, self.imp_coef):
+            terms.append(
+                {
+                    "label": label,
+                    "code": code,
+                    "yield": round(y_coef, 4),
+                    "log_impurity": round(i_coef, 4),
+                }
+            )
+            piece_y = f"{y_coef:.3f}" if code == "1" else f"{y_coef:+.3f}·{code}"
+            piece_i = f"{i_coef:.3f}" if code == "1" else f"{i_coef:+.3f}·{code}"
+            yield_parts.append(piece_y)
+            impurity_parts.append(piece_i)
+        return {
+            "n_lab": self.n_lab,
+            "n_pilot_check": self.n_pilot,
+            "lam": RIDGE_LAMBDA,
+            "r2_yield": round(self.r2_yield, 3),
+            "r2_log_impurity": round(self.r2_log_imp, 3),
+            "mae_yield": round(self.mae_yield, 3),
+            "mae_log_impurity": round(self.mae_log_imp, 3),
+            "sigma_yield": round(self.sigma_yield, 3),
+            "sigma_log_impurity": round(self.sigma_log_imp, 3),
+            "yield_equation": "Yield % = " + " ".join(yield_parts),
+            "impurity_equation": "log(impurity %) = " + " ".join(impurity_parts),
+            "terms": terms,
+            "points": self.fit_points,
+        }
 
     def _chemical(self, T_seen, cond, scale):
         feats = _features(T_seen, cond["eq_B"], cond["solvent"], cond["t_dose"], cond["cat"])

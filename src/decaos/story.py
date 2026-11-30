@@ -6,6 +6,7 @@ import json
 
 from decaos.clean import load_pack
 from decaos.heat import REACTORS, evaluate
+from decaos.model import ProcessModel
 from decaos.paths import DATA, EXPERIMENTS, SUBMISSION
 
 def _lab_log():
@@ -345,13 +346,14 @@ def build_pages():
 
     runs = log.get("runs", [])
     home = _home(fit, excluded, recipe, outcome, spent, silver, runs)
+    model = ProcessModel(pack)
     return {
         "home": home,
         "story": _story(silver, fit, excluded, recipe, outcome, runs, report),
         "overview": _overview(pack, fit, excluded),
         "architecture": _architecture(silver, fit, excluded, (report or {}).get("prediction")),
-        "insight": _insight(pack, recommendation, report),
-        "agent": _agent(plan, log, recommendation, _read(EXPERIMENTS / "workflow_trace.json", None)),
+        "insight": _insight(pack, recommendation, report, model),
+        "agent": _agent(plan, log, recommendation, _read(EXPERIMENTS / "workflow_trace.json", None), model),
     }
 
 
@@ -1105,13 +1107,97 @@ def _fresh_pilots():
     }
 
 
-def _insight(pack, recommendation, report):
+def _regression_block(model):
+    card = model.regression_view()
+    return {
+        "type": "regression",
+        "heading": "The regression that was fit",
+        "intro": (
+            f"This is the ridge on the cleaned 1 L sheet: {card['n_lab']} rows, "
+            f"penalty λ = {card['lam']:g} on every term except the intercept. "
+            "The temperature in the features is the temperature the flask actually reached. "
+            f"The {card['n_pilot_check']} pilot batches are scored afterwards. They are not rows in this regression. "
+            "Impurity is fit as the log of HPLC area %."
+        ),
+        "equations": [card["yield_equation"], card["impurity_equation"]],
+        "stats": [
+            {"label": "Lab rows", "value": str(card["n_lab"])},
+            {"label": "Yield R²", "value": f"{card['r2_yield']:.2f}"},
+            {"label": "Yield MAE", "value": f"{card['mae_yield']:.2f} pt"},
+            {"label": "Yield σ", "value": f"{card['sigma_yield']:.2f} pt"},
+            {"label": "Log I R²", "value": f"{card['r2_log_impurity']:.2f}"},
+            {"label": "Log I MAE", "value": f"{card['mae_log_impurity']:.3f}"},
+        ],
+        "columns": ["Term", "Yield, percentage points", "Log impurity"],
+        "rows": [
+            [term["label"], f"{term['yield']:+.3f}", f"{term['log_impurity']:+.3f}"]
+            for term in card["terms"]
+        ],
+        "points": card["points"],
+        "note": (
+            "Each point is a lab row in the fit: measured HPLC against this ridge, before any plant correction. "
+            "On R-401 the same coefficients are evaluated at the heat-balance temperature. "
+            "Yield then loses 8 points per L/kg below 3.2, and a pilot penalty is applied only when the pilot was worse than this fit."
+        ),
+    }
+
+
+def _against_model(plan, log, model):
+    logged = {row.get("title"): row for row in log.get("runs", [])}
+    rows = []
+    points = []
+    for item in plan.get("runs", []):
+        done = logged.get(item["title"]) or {}
+        result = done.get("result") or {}
+        if not result:
+            rows.append([item["title"], item["scale"], "not back", "—", "—", "—", "—", "—"])
+            continue
+        cond = dict(item["conditions"])
+        if result.get("T_max") is not None:
+            cond["T_max"] = result["T_max"]
+        scale = "pilot" if item["scale"] == "pilot" else "lab"
+        pred = model.predict(cond, scale)
+        y_gap = result["yield_pct"] - pred["yield_pct"]
+        i_gap = result["impurity_pct"] - pred["impurity_pct"]
+        rows.append([
+            item["title"],
+            scale,
+            f"{result['yield_pct']:.1f}%",
+            f"{pred['yield_pct']:.1f}%",
+            f"{y_gap:+.1f}",
+            f"{result['impurity_pct']:.3f}",
+            f"{pred['impurity_pct']:.3f}",
+            f"{i_gap:+.3f}",
+        ])
+        points.append({
+            "id": item["title"],
+            "yield_obs": round(float(result["yield_pct"]), 2),
+            "yield_hat": pred["yield_pct"],
+            "imp_obs": round(float(result["impurity_pct"]), 4),
+            "imp_hat": pred["impurity_pct"],
+        })
+    return {
+        "type": "table",
+        "heading": "Each bought run against the regression",
+        "columns": ["Run", "Scale", "Yield measured", "Yield model", "Yield gap", "I measured", "I model", "I gap"],
+        "rows": rows,
+        "points": points,
+        "note": (
+            "Lab rows are the ridge at the temperature the 1 L flask reached. "
+            "Pilot rows are the same coefficients at the heat-balance temperature, plus the scale rule. "
+            "A positive yield gap means the batch beat the model. A positive impurity gap means more I than the model expected."
+        ),
+    }
+
+
+def _insight(pack, recommendation, report, model):
+    fitted = _regression_block(model)
     if not recommendation or not report:
         return {
             "kicker": "03  ·  Insight hub",
             "title": "No recipe frozen yet",
             "lead": "Run python run.py to fit the sheet and write the submission.",
-            "blocks": [],
+            "blocks": [fitted],
         }
     recipe = recommendation["plant_recipe_R401"]
     outcome = recommendation["predicted_plant_outcome"]
@@ -1166,6 +1252,7 @@ def _insight(pack, recommendation, report):
         "title": "What to sign for R-401",
         "lead": recommendation["one_line_rationale"],
         "blocks": [
+            fitted,
             {
                 "type": "recipe",
                 "recipe": [
@@ -1310,7 +1397,7 @@ def _after_budget(signed):
     ]
 
 
-def _agent(plan, log, recommendation, trace=None):
+def _agent(plan, log, recommendation, trace=None, model=None):
     logged = {r.get("title"): r for r in log.get("runs", [])}
     rows = []
     for item in plan.get("runs", []):
@@ -1335,18 +1422,27 @@ def _agent(plan, log, recommendation, trace=None):
         if recipe
         else "the frozen recipe"
     )
+    compared = _against_model(plan, log, model) if model is not None else None
     return {
         "kicker": "04  ·  Agentic hub",
-        "title": "Propose the run. A person signs the recipe.",
+        "title": "The runs that were actually bought",
         "lead": (
-            "A LlamaIndex workflow runs the loop: clean the file, fit the lab, correct for the jacket, "
-            "then freeze one recipe. It does not spend a run by itself. "
-            f"{spent} of 14 planned runs have been sent. Nothing here writes a setpoint to R-401. "
-            "The question box searches a local Qdrant index of this same file. "
-            "Phoenix records the embedding, the passages, and the quoted answer. "
-            "The same reads are MCP tools at /mcp: the signed recipe, a jacket check, the file search, and the remaining budget."
+            f"{spent} of {len(rows)} planned runs are in the log, with the ridge prediction next to the chromatogram that came back. "
+            "The workflow further down refits the sheet. It does not spend another run, and nothing here writes a setpoint to R-401."
         ),
         "blocks": [
+            *([compared] if compared else []),
+            {
+                "type": "table",
+                "heading": "The budget, and the reason on each line",
+                "columns": ["Scale", "Run", "Conditions", "State", "Result", "Why"],
+                "rows": rows,
+                "note": (
+                    "Lab runs come back immediately and cannot see the plant jacket. They test the chemistry at the edge of this recipe. "
+                    "The two pilots are the heat check. One is the recipe. One doses faster, on purpose, because that is how PB-02 failed. "
+                    "Invalid requests do not spend budget. A repeat of this script will not send a run whose title is already in the log."
+                ),
+            },
             {
                 "type": "drawing",
                 "heading": "Every path this workflow can take",
@@ -1379,17 +1475,6 @@ def _agent(plan, log, recommendation, trace=None):
                     ["JMP, MODDE", "Design of experiments. Still the default in pharma process development. A grid, not a heat balance."],
                     ["PI, DeltaV, PCS 7, LIMS, MES", "What DecaOS would read after the recipe is approved. Not in this pack. The three batch records are the historian you have."],
                 ],
-            },
-            {
-                "type": "table",
-                "heading": "The budget, and the reason on each line",
-                "columns": ["Scale", "Run", "Conditions", "State", "Result", "Why"],
-                "rows": rows,
-                "note": (
-                    "Lab runs come back immediately and cannot see the plant jacket. They test the chemistry at the edge of this recipe. "
-                    "The two pilots are the heat check. One is the recipe. One doses faster, on purpose, because that is how PB-02 failed. "
-                    "Invalid requests do not spend budget. A repeat of this script will not send a run whose title is already in the log."
-                ),
             },
             {
                 "type": "prose",

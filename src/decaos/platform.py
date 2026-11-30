@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from decaos.clean import load_pack
+from decaos.model import ProcessModel
 from decaos.paths import DATA, DOCS, EXPERIMENTS, ROOT, SUBMISSION
 
 
@@ -75,6 +77,7 @@ def build_platform():
     report = _json(SUBMISSION / "model_report.json")
     recommendation = _json(SUBMISSION / "recommendation.json")
     prediction = report.get("prediction", {})
+    fitted = ProcessModel(load_pack()).regression_view()
     recipe = recommendation.get("plant_recipe_R401", {})
     yield_floor = prediction.get("yield_lo90")
     internal_floor = 91.0
@@ -85,7 +88,7 @@ def build_platform():
     }
 
     engines = [
-        {"id": "statistics", "name": "Statistical modelling", "status": "live", "question": "What outcome should we expect?", "implementation": "Ridge endpoint models", "result": f"{prediction.get('yield_pct', '—')}% yield", "evidence": f"{report.get('n_lab_fit', '—')} lab + {report.get('n_pilot_fit', '—')} pilot rows", "limitation": "Endpoint prediction; not a mechanistic kinetic model."},
+        {"id": "statistics", "name": "Statistical modelling", "status": "live", "question": "What outcome should we expect?", "implementation": "Ridge on the 1 L sheet", "result": f"Yield R² {fitted['r2_yield']:.2f} · log impurity R² {fitted['r2_log_impurity']:.2f}", "evidence": f"{fitted['yield_equation']} {fitted['impurity_equation']}", "limitation": "Endpoint prediction on lab rows only. Pilots check it. They are not in the fit. Not a mechanistic kinetic model."},
         {"id": "thermodynamics", "name": "Thermodynamics", "status": "partial", "question": "What energy can the reaction release?", "implementation": "Measured RC1 enthalpy", "result": "205 kJ/mol B", "evidence": "ELN-0412 calorimetry", "limitation": "No general mixture property package connected."},
         {"id": "heat", "name": "Heat & mass balance", "status": "live", "question": "Can the target reactor remove the heat?", "implementation": "Semi-batch energy balance", "result": f"+{prediction.get('cooling_margin_kW', '—')} kW margin", "evidence": "RC1 + R-401 + pilot calibration", "limitation": "Plant process U is an engineering assumption."},
         {"id": "kinetics", "name": "Kinetic modelling", "status": "data-gap", "question": "How does composition change over time?", "implementation": "Empirical accumulation only", "result": "Mechanistic fit blocked", "evidence": "Endpoint HPLC only", "limitation": "Needs concentration-time data at multiple temperatures."},
@@ -130,7 +133,7 @@ def build_platform():
             {"name": "query_properties", "status": "connector", "output": "public connector required"},
         ],
         "models": [
-            {"id": "quality-ridge", "version": "3.0.0", "category": "statistics", "validation": "pilot checked", "plant": False},
+            {"id": "quality-ridge", "version": "3.0.0", "category": "statistics", "validation": f"{fitted['n_lab']} lab rows", "plant": False, "summary": f"λ {fitted['lam']:g}. Yield R² {fitted['r2_yield']:.2f}, residual σ {fitted['sigma_yield']:.2f} points. Log impurity R² {fitted['r2_log_impurity']:.2f}.", "equation": fitted["yield_equation"]},
             {"id": "batch-heat-balance", "version": "1.0.0", "category": "process engineering", "validation": "pilot calibrated", "plant": False},
             {"id": "cost-of-goods", "version": "2.0.0", "category": "economics", "validation": "challenge scorer", "plant": True},
             {"id": "prediction-interval", "version": "1.0.0", "category": "uncertainty", "validation": "residual calibrated", "plant": False},

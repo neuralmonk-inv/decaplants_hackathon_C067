@@ -25,7 +25,7 @@ export default function PlatformConsole({ platform }) {
         <div className="platform-content">
           {tab === "overview" && <Architecture platform={platform} setTab={setTab} />}
           {tab === "knowledge" && <Knowledge platform={platform} />}
-          {tab === "compute" && <Compute engines={platform.engines} health={platform.health} />}
+          {tab === "compute" && <Compute engines={platform.engines} prediction={platform.summary.prediction} />}
           {tab === "registry" && <RegistryView tools={platform.tools} models={platform.models} />}
           {tab === "apps" && <Applications apps={platform.applications} />}
         </div>
@@ -59,16 +59,34 @@ function Knowledge({ platform }) {
   </div>;
 }
 
-function Compute({ engines, health }) {
+function band(low, high, floor, ceil) {
+  const scale = ceil - floor || 1;
+  const start = Math.max(0, Math.min(100, ((Number(low) - floor) / scale) * 100));
+  const end = Math.max(0, Math.min(100, ((Number(high) - floor) / scale) * 100));
+  return { width: `${Math.max(2, end - start)}%`, offset: `${start}%` };
+}
+
+function fixed(value, digits) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(digits) : null;
+}
+
+function Compute({ engines, prediction }) {
   const [selected,setSelected]=useState(engines[0].id); const active=engines.find(e=>e.id===selected);
+  const yieldLow = fixed(prediction?.yield_lo90, 2);
+  const yieldHigh = fixed(prediction?.yield_hi90, 2);
+  const impLow = fixed(prediction?.impurity_lo90, 3);
+  const impHigh = fixed(prediction?.impurity_hi90, 3);
+  const yieldBand = yieldLow && yieldHigh ? band(yieldLow, yieldHigh, 80, 100) : null;
+  const impBand = impLow && impHigh ? band(impLow, impHigh, 0, 0.2) : null;
   return <div><SectionHead tag="SCIENTIFIC COMPUTE ENGINE" title="Specialized engines, one decision context." text="The agent selects deterministic tools based on the question and the evidence that is actually available." />
     <div className="engine-layout"><div className="engine-list">{engines.map(e=><button key={e.id} className={selected===e.id?"active":""} onClick={()=>setSelected(e.id)}><span className={`engine-status ${e.status}`}/><span><small>{e.question}</small><b>{e.name}</b></span><em>{e.status}</em></button>)}</div>
     <div className="engine-detail"><div className="engine-detail-head"><Gauge/><div><small>ENGINE OUTPUT</small><h3>{active.name}</h3></div><Status value={active.status}/></div><p>{active.question}</p><div className="engine-result"><small>Current DP‑7 result</small><strong>{active.result}</strong><span>{active.implementation}</span></div><dl><div><dt>Evidence</dt><dd>{active.evidence}</dd></div><div><dt>Scientific limitation</dt><dd>{active.limitation}</dd></div></dl>{active.status==="data-gap"&&<div className="insufficient"><AlertTriangle/><span><b>Available data is insufficient</b><small>The system stops instead of inventing a kinetic model.</small></span></div>}</div></div>
-    <div className="interval-card"><div><small>DP‑7 PREDICTION INTERVALS</small><b>Uncertainty is part of the decision.</b></div><Interval label="Yield" value="94.1%" low="90.8%" high="98.7%" limit="≥ 90%" width="64%" offset="35%"/><Interval label="Impurity I" value="0.085%" low="0.064%" high="0.108%" limit="≤ 0.15%" width="28%" offset="30%"/></div>
+    <div className="interval-card"><div><small>DP‑7 PREDICTION INTERVALS</small><b>The signed plant recipe, from the fitted model.</b></div>{yieldBand ? <Interval label="Yield" value={`${fixed(prediction.yield_pct, 1)}%`} low={`${yieldLow}%`} high={`${yieldHigh}%`} limit="≥ 90%" width={yieldBand.width} offset={yieldBand.offset}/> : <p>No fitted yield interval is on disk yet.</p>}{impBand ? <Interval label="Impurity I" value={`${fixed(prediction.impurity_pct, 3)}%`} low={`${impLow}%`} high={`${impHigh}%`} limit="≤ 0.15%" width={impBand.width} offset={impBand.offset}/> : null}</div>
   </div>;
 }
 
-function RegistryView({tools,models}) { return <div><SectionHead tag="SCIENTIFIC RUNTIME" title="Typed tools and governed models." text="Agents can discover capabilities, but applicability and validation state travel with every execution."/><div className="registry-grid"><div className="registry-panel"><div className="panel-title"><Wrench/><b>Scientific tool registry</b><span>{tools.length} tools</span></div>{tools.map(t=><div className="tool-row" key={t.name}><code>{t.name}()</code><Status value={t.status}/><p>{t.output}</p></div>)}</div><div className="registry-panel"><div className="panel-title"><LibraryBig/><b>Model registry</b><span>{models.length} versions</span></div>{models.map(m=><div className="model-card" key={m.id}><div><b>{m.id}</b><code>v{m.version}</code></div><p>{m.category}</p><span>{m.validation}</span><em>{m.plant?"plant validated":"review required"}</em></div>)}</div></div></div> }
+function RegistryView({tools,models}) { return <div><SectionHead tag="SCIENTIFIC RUNTIME" title="Typed tools and governed models." text="Agents can discover capabilities, but applicability and validation state travel with every execution."/><div className="registry-grid"><div className="registry-panel"><div className="panel-title"><Wrench/><b>Scientific tool registry</b><span>{tools.length} tools</span></div>{tools.map(t=><div className="tool-row" key={t.name}><code>{t.name}()</code><Status value={t.status}/><p>{t.output}</p></div>)}</div><div className="registry-panel"><div className="panel-title"><LibraryBig/><b>Model registry</b><span>{models.length} versions</span></div>{models.map(m=><div className="model-card" key={m.id}><div><b>{m.id}</b><code>v{m.version}</code></div><p>{m.category}</p>{m.summary && <p className="model-fit">{m.summary}</p>}{m.equation && <p className="model-fit">{m.equation}</p>}<span>{m.validation}</span><em>{m.plant?"plant validated":"review required"}</em></div>)}</div></div></div> }
 
 function Applications({apps}) { return <div><SectionHead tag="SCIENTIFIC APPLICATIONS" title="Different decisions. The same scientific core." text="Each application assembles shared evidence, engines and approval gates into a focused engineering workflow."/><div className="application-grid">{apps.map((app,i)=><article key={app.name}><span>0{i+1}</span><div className="app-icon"><FlaskConical/></div><Status value={app.status}/><h3>{app.name}</h3><p>{app.detail}</p><button>Open workspace <ChevronRight/></button></article>)}</div><div className="common-backend"><Boxes/><div><b>One governed backend</b><p>Every application reads the same project state, model versions, evidence graph and human approvals.</p></div></div></div> }
 

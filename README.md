@@ -4,6 +4,8 @@ Local view of the Unified DecaPlants platform for step DP-7, and the plant recom
 
 The 1 L sheet is cleaned, yield and impurity are fit where the lab jacket can actually hold the setpoint, and plant reactor R-401 is corrected with the heat balance from the calorimetry note and the three pilot batch records. Google Cloud deploy is not in this build.
 
+The shareable write-up is [submission/TECH_REPORT.md](submission/TECH_REPORT.md). The one-page note for the tech-transfer engineer is [submission/memo.md](submission/memo.md). The mail that points at both is [submission/EMAIL.md](submission/EMAIL.md).
+
 ## Run the decision
 
 ```bash

@@ -114,6 +114,7 @@ def build_submission():
         "pd_ppm": pred["pd_ppm"],
         "pd_hi90": pred["pd_hi90"],
         "holdouts": holdouts,
+        "regression": {k: v for k, v in model.regression_view().items() if k != "points"},
     }
     (SUBMISSION / "model_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (SUBMISSION / "memo.md").write_text(_memo(cond, pred, stressed, pack), encoding="utf-8")
